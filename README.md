@@ -21,43 +21,44 @@ References: RM0383 (reference manual), PM0214 (Cortex-M4 programming manual), ST
 
 ## Approach
 
-GPIO is written at register level, with no HAL, to learn how peripherals work from the reference manual. Later peripherals use HAL/LL, with each README explaining the register-level logic behind the HAL code. Device drivers, ring buffers and parsers are written by hand and unit tested on the host.
+The goal is to understand what the hardware does, then build firmware the way it is built in industry.
 
-## Roadmap and progress
+- **Bare-metal first, where it teaches the most.** GPIO is written at register level with no HAL, straight from the reference manual, to learn memory-mapped I/O, clock gating and how peripherals are configured.
+- **HAL/LL after that.** Later peripherals use ST's HAL and LL drivers, as most real projects do. Each README includes a section on the register-level logic behind the HAL code, checked in GDB against the reference manual.
 
-| Phase | Topic | Status |
-|---|---|---|
-| 0 | Setup and tooling | Done |
-| 1 | Embedded C fundamentals | Done |
-| 2 | MCU architecture (clocks, startup, linker script) | Done |
-| 3 | Peripherals (details below) | In progress |
-| 4 | RTOS (FreeRTOS) | Planned |
-| 5 | Zephyr | Planned |
-| 6 | Advanced topics (CAN, bootloader, USB, low power) | Planned |
+## Phases
 
-### Phase 3: Peripherals
+### Phase 0: Setup and Tooling
+**Purpose:** a working, repeatable development environment.
+Git/GitHub workflow, the `arm-none-eabi-gcc` toolchain with Makefiles, OpenOCD + GDB over ST-Link, and learning to read datasheets and the RM0383 reference manual.
 
-| # | Subunit | Approach | Status |
+### Phase 1: C Fundamentals for Embedded
+**Purpose:** the C that firmware actually depends on.
+Pointers and pointer arithmetic, function pointers, structs, unions and bitfields, bitwise operations (masks, shifts, set/clear/toggle), `volatile` and `const`, storage classes, and the memory layout (`.text`, `.data`, `.bss`, heap, stack).
+
+### Phase 2: MCU Architecture
+**Purpose:** understand what happens between power-on and `main()`.
+The Cortex-M4 core (registers, pipeline basics, NVIC), the memory map and bus regions (AHB/APB1/APB2), the reset and clock system (RCC, PLL, `SystemInit`), and a startup file and linker script written from scratch.
+
+### Phase 3: Peripherals (bare-metal to HAL/LL)
+**Purpose:** learn to drive the core STM32 peripherals, then write real drivers on top of them.
+
+| # | Subunit | Approach | What it covers |
 |---|---|---|---|
-| 01 | GPIO | Register-level | Done |
-| 02 | HAL bring-up (clocks, HardFault handler, watchdog, assert) | HAL | Planned |
-| 03 | Timers (PWM, input capture), SysTick | Bare-metal SysTick done, rest HAL | In progress |
-| 04 | Interrupts and NVIC | HAL | Planned |
-| 05 | UART (polling, interrupt, DMA) | HAL | Planned |
-| 06 | I2C sensor driver | HAL | Planned |
-| 07 | SPI | HAL | Planned |
-| 08 | ADC and DMA | HAL | Planned |
+| 01 | GPIO | Register-level | Memory-mapped I/O, clock gating, atomic set/reset (BSRR), push-pull vs open-drain, pull-ups, debouncing |
+| 02 | HAL bring-up | HAL | CubeMX project structure, clock tree, HAL init patterns and error handling, HardFault handler, watchdog, assert macro, compiler warnings |
+| 03 | Timers | SysTick bare-metal, rest HAL | SysTick timebase, PWM output, input capture |
+| 04 | Interrupts and NVIC | HAL | EXTI, priorities and nesting, ISR design, HAL callbacks, event-driven state machines |
+| 05 | UART | HAL | Polling, interrupt-driven with a custom ring buffer, DMA, a command shell |
+| 06 | I2C | HAL | A sensor device driver written from the datasheet, bus abstraction, logic analyzer verification |
+| 07 | SPI | HAL | A second bus backend for the same driver, or an SPI device |
+| 08 | ADC and DMA | HAL | Single, scan and circular DMA conversions, simple digital filtering |
 
-## Repository layout
+Debugging skills (GDB, fault decoding, logic analyzer) are practiced inside these subunits rather than as a separate phase.
 
-```
-phase0-fundamentals/
-phase1-embedded-c/
-phase2-mcu-architecture/
-phase3-peripherals/
-```
-
-Later phases get their own folders when they have content. Shared code (`common/`), unit tests (`tests/`), images (`docs/images/`) and CI (`.github/workflows/`) will be added as they are used.
+### What comes next
+- **FreeRTOS:** tasks, queues, semaphores and mutexes, using the Phase 3 drivers inside an RTOS.
+- **Zephyr:** devicetree, Kconfig and the Zephyr driver model, porting a driver from this repo.
 
 ## Build and flash
 
@@ -72,4 +73,4 @@ Debug with OpenOCD and `gdb-multiarch` over SWD.
 
 ## Per-project checklist
 
-Every project aims to include: working hardware demo, README with wiring and behavior, a register-level explanation, unit tests for pure logic, a passing CI build, and logic analyzer captures for bus peripherals.
+Every project aims to include: working hardware demo, README with wiring and behavior and register-level explanation.
