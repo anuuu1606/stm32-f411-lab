@@ -1,4 +1,4 @@
-TARGET = control-panel
+TARGET = combination-lock
 CC = arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
 
