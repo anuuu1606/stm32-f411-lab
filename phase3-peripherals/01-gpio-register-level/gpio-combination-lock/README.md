@@ -47,10 +47,6 @@ make flash
 
 ## Notes
 
-- **All three LEDs are push pull here.** The open drain LED and its external pull up resistor from the control panel are not used in this project, so remove that resistor from the breadboard if it is still in place.
-- **Wire buttons on diagonal legs.** On many tactile switches the two legs on the same side are always connected, which would hold the pin low permanently. To check on hardware, halt in GDB with nothing pressed and read `entered_count`. It should be 0.
-- **No idle timeout.** A half entered code stays in the buffer until it is completed, so the next person's presses continue where the last ones stopped.
-- **Lockout is not real security.** The attempt counter lives in RAM, so a power cycle clears it, and the secret is stored in plain flash. This project demonstrates the logic, not a secure lock.
-- **Polling only.** If the main loop ever blocked for more than 1 ms, SysTick ticks would be missed. Interrupt based timing comes later in the roadmap.
-- **`code_matches()` is pure logic.** It touches no hardware, so it can be moved into its own file and unit tested on the PC.
-- **Makefile target name.** Change `TARGET` in the Makefile to `combination-lock` so the output filenames match this project.
+- **Poll every button on every loop pass, even when the current state ignores it.** `ButtonPressed()` keeps per button state: when the press started and whether it already fired. If a button goes unpolled for a while, that state goes stale and the next press can fire instantly with no 20 ms debounce. The state also has to reset on release, otherwise a second press of the same button reuses the old start time.
+- **Reading `STK_CTRL` clears `COUNTFLAG`.** The tick poll relies on this: one read per pass checks the flag and clears it. Any other read of `STK_CTRL`, including one from GDB, can swallow a tick. Inspect `tick_count` instead.
+- **The lockout is not real security.** The attempt counter lives in RAM, so a reset clears it, and the secret sits in plain flash. The project demonstrates the state machine and timing, not a secure lock.
