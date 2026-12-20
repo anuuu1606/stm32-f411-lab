@@ -1,6 +1,9 @@
-*.o
-*.out
-a.out
-*.exe
-*.bin
 *.elf
+*.bin
+*.o
+*.d
+*.map
+*.out
+build/
+Debug/
+Release/
